@@ -10,6 +10,12 @@
 #include "include/tracking.h"
 #include "include/logger.h"
 
+
+#ifndef MAP_HUGE_2MB
+# define MAP_HUGE_2MB  (21 << MAP_HUGE_SHIFT)
+#endif
+
+
 static int pid;
 
 static int allocCnt = 0, sampleCnt = 0, migCnt = 0;
