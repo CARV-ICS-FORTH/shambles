@@ -64,12 +64,13 @@ static void logAllocInit(){
 		perror("fallocate failed wtf1: ");
 		abort();
 	}
-	allocEventPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, allocfd, allocOffset);
+	allocEventPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, 0, 0);
+	allocEventPtr = mmap(allocEventPtr, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, allocfd, 0);
 	if(allocEventPtr == MAP_FAILED){
 		perror("mmap failed: ");
 		abort();
 	}
-	allocCntFile = (volatile int *)allocEventPtr;
+	allocCntFile = (volatile int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE, allocfd, 0);
 	allocEventPtr++;
 	*allocCntFile = 0;
 }
@@ -86,12 +87,13 @@ static void logSampleInit(){
 		perror("fallocate 0 failed: ");
 		abort();
 	}
-	samplePtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_HUGETLB | MAP_HUGE_2MB, samplefd, 0);
+	samplePtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, 0, 0);
+	samplePtr = mmap(samplePtr, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, samplefd, 0);
 	if(samplePtr == MAP_FAILED){
 		perror("mmap 0 failed: ");
 		abort();
 	}
-	sampleCntFile = (volatile int *)samplePtr;
+	sampleCntFile = (volatile int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE, samplefd, 0);
 	samplePtr++;
 	*sampleCntFile = 0;
 }
@@ -108,12 +110,13 @@ static void logMigInit(){
 		perror("fallocate 0 failed: ");
 		abort();
 	}
-	migPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_HUGETLB | MAP_HUGE_2MB, migfd, 0);
+	migPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, 0, 0);
+	migPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, migfd, 0);
 	if(migPtr == MAP_FAILED){
 		perror("mmap 0 failed: ");
 		abort();
 	}
-	migCntFile = (volatile int *)migPtr;
+	migCntFile = (volatile int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE, migfd, 0);
 	migPtr++;
 	*migCntFile = 0;
 }
@@ -127,15 +130,12 @@ void loggerInit(){
 
 void logSample(void *addr, void *code, uint16_t flags){
 	if((((uint64_t)samplePtr) & 0x1fffff) == 0){
-		if(sampleOffset){
-			munmap((void *)samplePtr - 0x200000, 0x200000);
-		}
 		sampleOffset += 0x200000;
 		if(posix_fallocate(samplefd, sampleOffset, 0x200000)){
 			perror("fallocate failed: ");
 			abort();
 		}
-		samplePtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_HUGETLB | MAP_HUGE_2MB, samplefd, sampleOffset);
+		samplePtr = mmap((void *)samplePtr - 0x200000, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, samplefd, sampleOffset);
 		if(samplePtr == MAP_FAILED){
 			perror("mmap failed: ");
 			abort();
@@ -156,15 +156,12 @@ void logAlloc(AllocEventType type, void *in, void *out, size_t size){
 	int n;
 	pthread_mutex_lock(&logLock);
 	if((((uint64_t)allocEventPtr) & 0x1fffff) == 0){
-		if(allocOffset){
-			munmap((void *)allocEventPtr - 0x200000, 0x200000);
-		}
 		allocOffset += 0x200000;
 		if(posix_fallocate(allocfd, allocOffset, 0x200000)){
 			perror("fallocate failed");
 			abort();
 		}
-		allocEventPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, allocfd, allocOffset);
+		allocEventPtr = mmap((void *)allocEventPtr - 0x200000, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, allocfd, allocOffset);
 		if(allocEventPtr == MAP_FAILED){
 			perror("mmap failed: ");
 			abort();
@@ -189,15 +186,12 @@ void logAlloc(AllocEventType type, void *in, void *out, size_t size){
 void logMigration(Direction dir, void *addr, size_t size){
 	pthread_mutex_lock(&migLock);
 	if((((uint64_t)migPtr) & 0x1fffff) == 0){
-		if(migOffset){
-			munmap((void *)migPtr - 0x200000, 0x200000);
-		}
 		migOffset += 0x200000;
 		if(posix_fallocate(migfd, migOffset, 0x200000)){
 			perror("fallocate failed");
 			abort();
 		}
-		migPtr = mmap(NULL, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_HUGETLB | MAP_HUGE_2MB, migfd, migOffset);
+		migPtr = mmap((void *)migPtr - 0x200000, 0x200000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_POPULATE | MAP_FIXED, migfd, migOffset);
 		if(migPtr == MAP_FAILED){
 			perror("mmap failed: ");
 			abort();
