@@ -1769,7 +1769,7 @@ malloc_conf_init(sc_data_t *sc_data, unsigned bin_shard_sizes[SC_NBINS]) {
 	/* Get shambles thresshold */
 	{
 		char *env;
-		if((env = getenv("SHMBLES_SIZE_THRESHOLD"))==NULL){
+		if((env = getenv("SHAMBLES_SIZE_THRESHOLD"))==NULL){
 			sizeThresshold = 0x10000;
 		}else{
 			sizeThresshold = strtol(env, NULL, 0);
